@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+  ADMIN
+}
+
+enum GoalStatus {
+  DRAFT
+  PENDING_APPROVAL
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum Quarter {
+  Q1
+  Q2
+  Q3
+  Q4
+}
+
+enum CurrentStatus {
+  NOT_STARTED
+  ON_TRACK
+  COMPLETED
+}
+
+enum UomType {
+  MIN
+  MAX
+  ZERO
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  fullName      String
+  role          Role           @default(EMPLOYEE)
+  
+  teamId        String?
+  team          Team?          @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  
+  managerId     String?
+  manager       User?          @relation("ManagerToEmployee", fields: [managerId], references: [id], onDelete: SetNull)
+  employees     User[]         @relation("ManagerToEmployee")
+  
+  goals         Goal[]         @relation("UserGoals")
+  comments      Comment[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  deletedAt     DateTime?      // Soft delete
+
+  @@index([email])
+  @@index([teamId])
+  @@index([managerId])
+}
+
+model Team {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  members     User[]
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model Goal {
+  id              String           @id @default(uuid())
+  title           String
+  description     String?
+  weightage       Int              // Usually validates to 100 per cycle at app level
+  status          GoalStatus       @default(DRAFT)
+  isLocked        Boolean          @default(false)
+  actualAchievement Float          @default(0)
+  currentStatus   CurrentStatus    @default(NOT_STARTED)
+  quarterlyPeriod Quarter          @default(Q1)
+  
+  cycle           String           // e.g., "2024-H1" or "2024-Q1"
+  
+  userId          String
+  user            User             @relation("UserGoals", fields: [userId], references: [id], onDelete: Cascade)
+  
+  keyResults      KeyResult[]
+  progressUpdates ProgressUpdate[]
+  comments        Comment[]
+  
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+
+  @@index([userId])
+  @@index([status])
+  @@index([cycle])
+}
+
+model KeyResult {
+  id          String    @id @default(uuid())
+  goalId      String
+  goal        Goal      @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  
+  title       String
+  targetValue Float
+  currentValue Float    @default(0)
+  unit        String    // e.g., "%", "USD", "count"
+  uomType     UomType   @default(MIN)
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([goalId])
+}
+
+model ProgressUpdate {
+  id                 String    @id @default(uuid())
+  goalId             String
+  goal               Goal      @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  
+  quarter            Quarter
+  achievementPercent Int
+  actualAchievement  Float     @default(0)
+  currentStatus      CurrentStatus @default(NOT_STARTED)
+  managerComment     String?
+  isLocked           Boolean   @default(false)
+  reviewedAt         DateTime?
+  
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([goalId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  
+  goalId    String
+  goal      Goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([goalId])
+  @@index([authorId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  entityId  String
+  entityType String  // e.g., "GOAL", "USER"
+  action    String   // e.g., "STATUS_CHANGE", "UPDATED"
+  metadata  Json?
+  
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  
+  timestamp DateTime @default(now())
+
+  @@index([entityId])
+  @@index([actorId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title     String
+  message   String
+  type      String   // e.g., "APPROVAL_REQUIRED", "COMMENT_ADDED"
+  isRead    Boolean  @default(false)
+  actionUrl String?  // Deep link to the entity
+  
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}

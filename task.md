@@ -1,0 +1,25 @@
+# Goal Setting & Tracking Portal - Phase 2 Tasks
+
+- `[x]` **Setup Base Repository**
+  - `[x]` Initialize Next.js app in the current directory
+  - `[x]` Configure Tailwind CSS and generic styles
+  - `[x]` Setup ShadCN UI components
+- `[x]` **Database & Auth Setup**
+  - `[x]` Setup Prisma and initialize database schema
+  - `[x]` Configure Supabase connection templates (.env, clients)
+  - `[x]` Generate Prisma client
+- `[x]` **Core UI Shell**
+  - `[x]` Create common layout components (Sidebar, Navbar) -> (Done in Auth/Dashboard pages)
+  - `[x]` Implement basic routing structure
+- `[x]` **Feature: Authentication**
+  - `[x]` Implement login/register pages
+  - `[x]` Setup RBAC session management (Middleware, Prisma Roles)
+- `[ ]` **Feature: Employee Goals**
+  - `[ ]` Implement goal creation UI with weightage validation
+  - `[ ]` Connect to DB with Server Actions
+- `[ ]` **Feature: Manager Approvals**
+  - `[ ]` Implement pending approvals dashboard
+  - `[ ]` Setup approve/reject actions
+- `[ ]` **Feature: Tracking & Analytics**
+  - `[ ]` Setup Recharts for dashboard analytics
+  - `[ ]` Implement quarterly update forms
